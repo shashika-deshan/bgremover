@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bgremover.online/sitemap.xml
