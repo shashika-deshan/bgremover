@@ -1,0 +1,467 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Powerful Background Remover like Photoshop - Auto removal, color range selection, brushes, crop, zoom, filters, and more for free.">
+  <meta name="keywords" content="background removal, photoshop alternative, color range selection, image editor, free photo tool, crop image, zoom image">
+  <meta name="author" content="Your Name">
+  <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin">
+  <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp">
+  <!-- Open Graph for Social Media -->
+  <meta property="og:title" content="Powerful Background Remover - Like Photoshop">
+  <meta property="og:description" content="Edit images with professional tools: auto background removal, magic wand, brushes, crop, zoom, and filters. Free and easy to use.">
+  <meta property="og:image" content="https://bgremover.online/images/og-image.jpg">
+  <meta property="og:url" content="https://bgremover.online">
+  <meta property="og:type" content="website">
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Powerful Background Remover - Like Photoshop">
+  <meta name="twitter:description" content="Free image editor with Photoshop-like tools for background removal and more.">
+  <meta name="twitter:image" content="https://bgremover.online/images/og-image.jpg">
+  <title>Powerful Background Remover - Like Photoshop</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Powerful Background Remover",
+    "url": "https://bgremover.online",
+    "applicationCategory": "Image Editor",
+    "featureList": ["Background Removal", "Color Range Selection", "Crop", "Zoom", "Filters"]
+  }
+  </script>
+</head>
+<body class="bg-gray-100 font-sans">
+  <header class="bg-blue-600 text-white py-6">
+    <div class="container mx-auto text-center">
+      <h1 class="text-3xl font-bold">Powerful Background Remover</h1>
+      <p class="mt-2 text-lg">Photoshop-like tools: Auto removal, magic wand, brushes, crop, zoom, filters</p>
+    </div>
+  </header>
+
+  <main class="container mx-auto py-10">
+    <section class="bg-white p-6 rounded-lg shadow-lg max-w-4xl mx-auto">
+      <h2 class="text-2xl font-semibold mb-4 text-center">Edit Your Image</h2>
+      <div class="flex flex-col items-center mb-4">
+        <input type="file" id="imageInput" accept="image/*" class="mb-4 p-2 border rounded">
+        <button id="uploadBtn" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Upload & Preview</button>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="flex flex-wrap justify-center mb-4 space-x-4">
+        <button id="autoRemoveBtn" class="bg-purple-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Auto Remove Background</button>
+        <button id="magicWandBtn" class="bg-green-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Magic Wand</button>
+        <button id="eraserBtn" class="bg-red-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Eraser Brush</button>
+        <button id="restoreBtn" class="bg-yellow-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Restore Brush</button>
+        <button id="cropBtn" class="bg-indigo-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Crop</button>
+        <button id="zoomInBtn" class="bg-gray-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Zoom In</button>
+        <button id="zoomOutBtn" class="bg-gray-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Zoom Out</button>
+        <button id="undoBtn" class="bg-gray-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Undo</button>
+        <button id="redoBtn" class="bg-gray-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Redo</button>
+      </div>
+      <div class="flex flex-wrap justify-center mb-4 space-x-4">
+        <label>Brush Size: <input type="range" id="brushSize" min="1" max="50" value="10" class="w-32"></label>
+        <label>Tolerance: <input type="range" id="tolerance" min="0" max="100" value="30" class="w-32"></label>
+        <label>Feather: <input type="range" id="feather" min="0" max="20" value="1" class="w-32"></label>
+        <label>Brightness: <input type="range" id="brightness" min="-100" max="100" value="0" class="w-32"></label>
+        <label>Contrast: <input type="range" id="contrast" min="-100" max="100" value="0" class="w-32"></label>
+      </div>
+      <div class="flex justify-center mb-4 space-x-4">
+        <input type="file" id="bgInput" accept="image/*" class="p-2 border rounded">
+        <button id="replaceBgBtn" class="bg-indigo-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Replace Background</button>
+        <input type="color" id="bgColor" value="#ffffff" class="ml-2">
+        <select id="exportFormat" class="p-2 border rounded">
+          <option value="png">PNG</option>
+          <option value="jpeg">JPEG</option>
+        </select>
+        <label>Quality: <input type="range" id="exportQuality" min="0.1" max="1" step="0.1" value="0.8" class="w-32"></label>
+      </div>
+
+      <div id="canvasContainer" class="flex justify-center relative">
+        <canvas id="editorCanvas" class="border rounded shadow max-w-full h-auto cursor-crosshair"></canvas>
+      </div>
+      <div id="result" class="mt-6 text-center">
+        <a id="downloadLink" class="inline-block bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 hidden">Download Image</a>
+      </div>
+      <p id="status" class="text-gray-600 mt-4 text-center"></p>
+      <p id="error" class="text-red-600 mt-4 text-center hidden"></p>
+    </section>
+  </main>
+
+  <footer class="bg-gray-800 text-white py-6">
+    <div class="container mx-auto text-center">
+      <p>&copy; 2025 Powerful Background Remover. All rights reserved.</p>
+      <a href="https://bgremover.online/sitemap.xml" class="text-blue-300 hover:underline">Sitemap</a>
+    </div>
+  </footer>
+
+  <script src="/lib/magic-wand.min.js"></script>
+  <script type="module">
+    import imglyRemoveBackground from "/lib/background-removal.js";
+
+    // Global variables
+    let canvas, ctx, originalImage, history = [], redoStack = [], currentTool = null, isDrawing = false;
+    let zoomLevel = 1, translateX = 0, translateY = 0, cropRect = null;
+    const status = document.getElementById('status');
+    const error = document.getElementById('error');
+    const downloadLink = document.getElementById('downloadLink');
+
+    // Initialize canvas with uploaded image
+    document.getElementById('uploadBtn').addEventListener('click', () => {
+      const file = document.getElementById('imageInput').files[0];
+      if (!file) return showError('Select an image');
+      status.textContent = 'Loading image...';
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        originalImage = new Image();
+        originalImage.onload = () => {
+          canvas = document.getElementById('editorCanvas');
+          canvas.width = Math.min(originalImage.width, 800); // Limit size
+          canvas.height = Math.min(originalImage.height, 800 * originalImage.height / originalImage.width);
+          ctx = canvas.getContext('2d');
+          drawCanvas();
+          history = [];
+          redoStack = [];
+          saveState();
+          enableTools();
+          updateDownload();
+          status.textContent = '';
+        };
+        originalImage.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Auto Remove Background
+    document.getElementById('autoRemoveBtn').addEventListener('click', async () => {
+      status.textContent = 'Removing background... (may take a moment)';
+      try {
+        const blob = await canvasToBlob();
+        const resultBlob = await imglyRemoveBackground(blob);
+        const img = new Image();
+        img.onload = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          saveState();
+          status.textContent = '';
+          updateDownload();
+        };
+        img.src = URL.createObjectURL(resultBlob);
+      } catch (err) {
+        showError('Auto removal failed: ' + err.message);
+      }
+    });
+
+    // Magic Wand Tool
+    document.getElementById('magicWandBtn').addEventListener('click', () => {
+      currentTool = 'magicWand';
+      canvas.style.cursor = 'crosshair';
+      status.textContent = 'Click a color to remove it';
+    });
+    canvas?.addEventListener('click', (e) => {
+      if (currentTool !== 'magicWand') return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left - translateX) / zoomLevel;
+      const y = (e.clientY - rect.top - translateY) / zoomLevel;
+      const tolerance = parseInt(document.getElementById('tolerance').value);
+      const feather = parseInt(document.getElementById('feather').value);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const image = { data: imageData.data, width: canvas.width, height: canvas.height, bytes: 4 };
+      const mask = MagicWand.floodFill(image, Math.floor(x), Math.floor(y), tolerance);
+      if (mask) {
+        const blurredMask = feather > 0 ? MagicWand.gaussBlurOnlyBorder(mask, feather) : mask;
+        applyMask(blurredMask, imageData);
+        ctx.putImageData(imageData, 0, 0);
+        saveState();
+        updateDownload();
+      }
+    });
+
+    function applyMask(mask, imageData) {
+      const data = imageData.data;
+      const bounds = mask.bounds;
+      const maskData = mask.data;
+      const maskWidth = mask.width;
+      for (let y = bounds.minY; y <= bounds.maxY; y++) {
+        for (let x = bounds.minX; x <= bounds.maxX; x++) {
+          if (maskData[y * maskWidth + x] === 1) {
+            const idx = (y * canvas.width + x) * 4 + 3;
+            data[idx] = 0; // Transparent
+          }
+        }
+      }
+    }
+
+    // Brush Tools
+    const brushSizeInput = document.getElementById('brushSize');
+    document.getElementById('eraserBtn').addEventListener('click', () => {
+      currentTool = 'eraser';
+      canvas.style.cursor = 'pointer';
+      status.textContent = 'Erase with brush';
+    });
+    document.getElementById('restoreBtn').addEventListener('click', () => {
+      currentTool = 'restore';
+      canvas.style.cursor = 'pointer';
+      status.textContent = 'Restore with brush';
+    });
+
+    canvas?.addEventListener('mousedown', (e) => {
+      if (!['eraser', 'restore', 'crop'].includes(currentTool)) return;
+      isDrawing = true;
+      if (currentTool === 'crop') startCrop(e);
+      else drawBrush(e);
+    });
+    canvas?.addEventListener('mousemove', (e) => {
+      if (currentTool === 'crop' && isDrawing) updateCrop(e);
+      else if (isDrawing) drawBrush(e);
+    });
+    canvas?.addEventListener('mouseup', () => {
+      if (currentTool === 'crop' && isDrawing) endCrop();
+      isDrawing = false;
+      ctx.beginPath();
+      saveState();
+    });
+    canvas?.addEventListener('mouseout', () => {
+      isDrawing = false;
+      ctx.beginPath();
+      if (currentTool === 'crop') cropRect = null;
+      drawCanvas();
+    });
+
+    function drawBrush(e) {
+      if (!isDrawing) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left - translateX) / zoomLevel;
+      const y = (e.clientY - rect.top - translateY) / zoomLevel;
+      const size = parseInt(brushSizeInput.value);
+      const feather = parseInt(document.getElementById('feather').value);
+      ctx.lineWidth = size;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (currentTool === 'eraser') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.strokeStyle = 'rgba(0,0,0,1)';
+        if (feather > 0) ctx.globalAlpha = 0.5 / feather;
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.drawImage(originalImage, x - size/2, y - size/2, size, size, x - size/2, y - size/2, size, size);
+      }
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    }
+
+    // Crop Tool
+    document.getElementById('cropBtn').addEventListener('click', () => {
+      currentTool = 'crop';
+      canvas.style.cursor = 'crosshair';
+      status.textContent = 'Drag to select crop area';
+    });
+    let cropStart = null;
+    function startCrop(e) {
+      const rect = canvas.getBoundingClientRect();
+      cropStart = {
+        x: (e.clientX - rect.left - translateX) / zoomLevel,
+        y: (e.clientY - rect.top - translateY) / zoomLevel
+      };
+    }
+    function updateCrop(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left - translateX) / zoomLevel;
+      const y = (e.clientY - rect.top - translateY) / zoomLevel;
+      cropRect = { x: cropStart.x, y: cropStart.y, width: x - cropStart.x, height: y - cropStart.y };
+      drawCanvas();
+      ctx.strokeStyle = 'blue';
+      ctx.lineWidth = 2 / zoomLevel;
+      ctx.strokeRect(cropRect.x, cropRect.y, cropRect.width, cropRect.height);
+    }
+    function endCrop() {
+      if (cropRect) {
+        const { x, y, width, height } = cropRect;
+        const newCanvas = document.createElement('canvas');
+        newCanvas.width = Math.abs(width);
+        newCanvas.height = Math.abs(height);
+        newCanvas.getContext('2d').drawImage(canvas, x, y, width, height, 0, 0, width, height);
+        canvas.width = newCanvas.width;
+        canvas.height = newCanvas.height;
+        ctx = canvas.getContext('2d');
+        ctx.drawImage(newCanvas, 0, 0);
+        cropRect = null;
+        zoomLevel = 1;
+        translateX = 0;
+        translateY = 0;
+        saveState();
+        updateDownload();
+      }
+    }
+
+    // Zoom and Pan
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      zoomLevel *= 1.2;
+      drawCanvas();
+    });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      zoomLevel /= 1.2;
+      if (zoomLevel < 0.1) zoomLevel = 0.1;
+      drawCanvas();
+    });
+    let isPanning = false, lastPan = null;
+    canvas?.addEventListener('mousedown', (e) => {
+      if (e.ctrlKey) {
+        isPanning = true;
+        lastPan = { x: e.clientX, y: e.clientY };
+      }
+    });
+    canvas?.addEventListener('mousemove', (e) => {
+      if (isPanning) {
+        translateX += e.clientX - lastPan.x;
+        translateY += e.clientY - lastPan.y;
+        lastPan = { x: e.clientX, y: e.clientY };
+        drawCanvas();
+      }
+    });
+    canvas?.addEventListener('mouseup', () => { isPanning = false; });
+    canvas?.addEventListener('mouseout', () => { isPanning = false; });
+
+    function drawCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.translate(translateX, translateY);
+      ctx.scale(zoomLevel, zoomLevel);
+      ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'source-over';
+      if (history.length) ctx.putImageData(history[history.length - 1], 0, 0);
+      applyFilters();
+      ctx.restore();
+    }
+
+    // Filters
+    document.getElementById('brightness').addEventListener('input', applyFilters);
+    document.getElementById('contrast').addEventListener('input', applyFilters);
+    function applyFilters() {
+      const brightness = parseInt(document.getElementById('brightness').value);
+      const contrast = parseInt(document.getElementById('contrast').value);
+      ctx.filter = `brightness(${100 + brightness}%) contrast(${100 + contrast}%)`;
+      drawCanvas();
+      ctx.filter = 'none';
+    }
+
+    // Background Replacement
+    document.getElementById('replaceBgBtn').addEventListener('click', () => {
+      const bgFile = document.getElementById('bgInput').files[0];
+      const bgColor = document.getElementById('bgColor').value;
+      if (bgFile) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const bgImg = new Image();
+          bgImg.onload = () => {
+            ctx.globalCompositeOperation = 'destination-over';
+            ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = 'source-over';
+            saveState();
+            updateDownload();
+          };
+          bgImg.src = e.target.result;
+        };
+        reader.readAsDataURL(bgFile);
+      } else {
+        ctx.globalCompositeOperation = 'destination-over';
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'source-over';
+        saveState();
+        updateDownload();
+      }
+    });
+
+    // Undo/Redo
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (history.length > 1) {
+        redoStack.push(history.pop());
+        ctx.putImageData(history[history.length - 1], 0, 0);
+        updateDownload();
+      }
+    });
+    document.getElementById('redoBtn').addEventListener('click', () => {
+      if (redoStack.length) {
+        history.push(redoStack.pop());
+        ctx.putImageData(history[history.length - 1], 0, 0);
+        updateDownload();
+      }
+    });
+
+    // Helpers
+    async function canvasToBlob() {
+      return new Promise((resolve) => {
+        const format = document.getElementById('exportFormat').value;
+        const quality = parseFloat(document.getElementById('exportQuality').value);
+        canvas.toBlob(resolve, `image/${format}`, quality);
+      });
+    }
+    function updateDownload() {
+      canvas.toBlob((blob) => {
+        if (!blob) return showError('Failed to generate image');
+        downloadLink.href = URL.createObjectURL(blob);
+        downloadLink.download = `edited-image.${document.getElementById('exportFormat').value}`;
+        downloadLink.classList.remove('hidden');
+      }, `image/${document.getElementById('exportFormat').value}`, parseFloat(document.getElementById('exportQuality').value));
+    }
+    function saveState() {
+      redoStack = [];
+      history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      if (history.length > 10) history.shift();
+    }
+    function enableTools() {
+      document.querySelectorAll('button:not(#uploadBtn), select, input[type=range]').forEach(el => el.disabled = false);
+    }
+    function showError(msg) {
+      error.textContent = msg;
+      error.classList.remove('hidden');
+      setTimeout(() => error.classList.add('hidden'), 5000);
+      status.textContent = '';
+    }
+  </script>
+</body>
+</html>
